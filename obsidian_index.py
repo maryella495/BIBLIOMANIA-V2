@@ -128,11 +128,8 @@ BOOKS_DF: Any = load_dataset()
 SOURCE_FILE = BOOKS_DF.attrs.get("source_file", "No CSV found")
 
 
-
 # ===================================================
 # ATTACH PERSISTENT CHROMADB INSTANT DISK READER
-# Initialization is deferred and guarded so missing optional dependencies
-# won't crash the module at import time.
 # ===================================================
 embedding_model = None
 db_books = None
@@ -189,13 +186,6 @@ EMOTION_ALIASES = {
 }
 
 
-def truncate(value, limit=280):
-    text = clean_text(value, "")
-    if len(text) <= limit:
-        return text
-    return text[: limit - 3].rstrip() + "..."
-
-
 def book_cover_html(row):
     title = html.escape(clean_text(row.get("title"), "Untitled"))
     author = html.escape(clean_text(row.get("authors")))
@@ -242,7 +232,8 @@ def render_cards(rows):
         return '<div class="empty">No matching books found. Try a broader search.</div>'
 
     cards = []
-    for _, row in rows.iterrows():
+    # Using enumerate to establish unique dynamic string IDs for each native overlay modal
+    for idx, (_, row) in enumerate(rows.iterrows()):
         title = html.escape(clean_text(row.get("title"), "Untitled"))
         authors = html.escape(clean_text(row.get("authors")))
         genre = html.escape(clean_text(row.get("genre", row.get("categories")), "Uncategorized"))
@@ -250,18 +241,36 @@ def render_cards(rows):
         rating = html.escape(clean_text(row.get("average_rating"), "Not rated"))
         pages = html.escape(clean_text(row.get("num_pages"), ""))
         emotion = html.escape(dominant_emotion(row))
-        description = html.escape(truncate(row.get("description", row.get("cleaned_description")), 320))
+        
+        full_description = html.escape(clean_text(row.get("description", row.get("cleaned_description")), "No description available."))
+        
         pages_text = f"<span>{pages} pages</span>" if pages and pages != "Unknown" else ""
         emotion_text = f'<span class="emotion-badge">{emotion}</span>' if emotion != "Unknown" else ""
+        
+        modal_id = f"book-modal-{idx}"
+        cover_element = book_cover_html(row)
+        
+        # Premium truncation layout infrastructure
+        if len(full_description) > 160:
+            preview_text = full_description[:150]
+            description_html = f"""
+            <p class="description">
+                {preview_text}... 
+                <button class="see-more-link" onclick="document.getElementById('{modal_id}').showModal()">See More</button>
+            </p>
+            """
+        else:
+            description_html = f'<p class="description">{full_description}</p>'
+
         cards.append(
             f"""
             <article class="book-card">
-              <div class="book-cover">{book_cover_html(row)}</div>
+              <div class="book-cover">{cover_element}</div>
               <div class="book-body">
                 <div class="book-kicker">{collection} / {genre}</div>
                 <h3>{title}</h3>
                 <p class="author">{authors}</p>
-                <p class="description">{description}</p>
+                {description_html}
                 <div class="book-meta">
                   <span>Rating {rating}</span>
                   {pages_text}
@@ -269,6 +278,30 @@ def render_cards(rows):
                 </div>
               </div>
             </article>
+
+            <dialog id="{modal_id}" class="premium-book-dialog" onclick="if(event.target===this) this.close()">
+              <div class="modal-card-wrapper">
+                <button class="modal-close-btn" onclick="document.getElementById('{modal_id}').close()">&times;</button>
+                <div class="modal-grid-layout">
+                  <div class="modal-cover-sidebar">{cover_element}</div>
+                  <div class="modal-main-content">
+                    <div class="book-kicker">{collection} / {genre}</div>
+                    <h2>{title}</h2>
+                    <p class="modal-author-sub">By {authors}</p>
+                    <div class="modal-meta-badges">
+                      <span class="badge">★ Rating {rating}</span>
+                      {f'<span class="badge">{pages} Pages</span>' if pages and pages != "Unknown" else ''}
+                      {f'<span class="badge emotion-badge">{emotion}</span>' if emotion != "Unknown" else ''}
+                    </div>
+                    <hr class="modal-divider">
+                    <h4 class="modal-section-heading">Synopsis</h4>
+                    <div class="modal-description-scrollbox">
+                      <p>{full_description}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </dialog>
             """
         )
     return '<div class="results-grid">' + "\n".join(cards) + "</div>"
@@ -280,11 +313,7 @@ def rank_books(query, collection, genre, mood, minimum_rating):
 
   df = BOOKS_DF.copy()
 
-  # ---------------------------------------------------
-  # ADVANCED NEURAL RETRIEVAL PIPELINE BLOCK INTERCEPT
-  # ---------------------------------------------------
   if db_books is not None and query.strip():
-    # Broaden candidates lookup window to 250 rows to preserve index benchmarks
     recs = db_books.similarity_search(query, k=250)
     vector_isbns = []
     for i in range(len(recs)):
@@ -300,56 +329,41 @@ def rank_books(query, collection, genre, mood, minimum_rating):
       except (ValueError, IndexError):
         continue
 
-    # Slice target base down tightly using type-safe integer evaluation
     df["isbn_lookup"] = df["isbn13"].apply(lambda x: int(float(x)) if pd.notnull(x) else 0)
     mask = df["isbn_lookup"].isin(vector_isbns)
     df = df.loc[mask].copy()
 
-    # Enforce order of appearance matching neural closeness distance sorting
-    df["_vector_sort_order"] = df["isbn_lookup"].apply(lambda x: vector_isbns.index(x))
-    # Use argsort on the order series and reindex with iloc to avoid pandas typing overload issues
-    order_idx = df["_vector_sort_order"].to_numpy().argsort()
-    df = df.iloc[order_idx].drop(columns=["isbn_lookup", "_vector_sort_order"])
+    order_idx = df["isbn_lookup"].apply(lambda x: vector_isbns.index(x)).to_numpy().argsort()
+    df = df.iloc[order_idx].drop(columns=["isbn_lookup"])
 
   elif query.strip():
-    # Fallback keyword approach if the chroma directory is unavailable
     score = pd.Series(0.0, index=df.index)
     terms = [term.lower() for term in re.findall(r"[\w']+", query or "") if len(term) > 1]
     text_terms = [term for term in terms if term not in EMOTION_ALIASES]
 
     if text_terms:
-      # Establish baseline string targets
       fields = ["title", "authors", "genre", "description"]
       avail = [f for f in fields if f in df.columns]
       haystack = df[avail].fillna("").astype(str).apply(" ".join, axis=1).str.lower().astype(str)
-      # Ensure score is float typed and use Series.add for safer typing with linters
       score = pd.Series(0.0, index=df.index, dtype=float)
       for term in text_terms:
         matches = haystack.str.contains(re.escape(term), regex=True).astype(float)
         score = score.add(matches, fill_value=0.0)
-      mask_score = score > 0
-      df = df.loc[mask_score].copy()
+      df = df.loc[score > 0].copy()
 
-  # Apply Dropdown UI Filters smoothly on top of retrieval base results
   if collection != "All" and "simple_categories_binary" in df.columns:
-    mask_collection = (
-      df["simple_categories_binary"].fillna("").astype(str).str.lower() == collection.lower()
-    )
-    df = df.loc[mask_collection]
+    df = df.loc[df["simple_categories_binary"].fillna("").astype(str).str.lower() == collection.lower()]
 
   if genre != "All" and "genre" in df.columns:
-    mask_genre = df["genre"].fillna("").astype(str).str.lower() == genre.lower()
-    df = df.loc[mask_genre]
+    df = df.loc[df["genre"].fillna("").astype(str).str.lower() == genre.lower()]
 
   if minimum_rating and "average_rating" in df.columns:
     ratings = pd.to_numeric(df["average_rating"], errors="coerce").fillna(0)  # type: ignore
-    mask_ratings = ratings >= float(minimum_rating)
-    df = df.loc[mask_ratings]
+    df = df.loc[ratings >= float(minimum_rating)]
 
   if mood != "All" and mood.lower() in df.columns and not df.empty:
     dominant = dominant_emotion_series(df)
-    mask_mood = dominant.isin([mood.lower()])
-    df = df.loc[mask_mood]
+    df = df.loc[dominant.isin([mood.lower()])]
 
   return df
 
@@ -358,7 +372,6 @@ def search_books(query, collection, genre, mood, max_display):
     ranked = rank_books(query, collection, genre, mood, minimum_rating=0)
     total_found = len(ranked)
     
-    # We build the entire horizontal row structure so the layout never changes!
     if total_found > 0:
         counter_html = f'<div class="header-inline-wrapper"><h2 class="section-title">Recommendations</h2><span class="results-counter">Found {total_found} matching books</span></div>'
     else:
@@ -396,42 +409,45 @@ CUSTOM_CSS = """
   --shadow:0 22px 70px rgba(0, 0, 0, .42);
 }
 
-html, body, #root, .gradio-container, .main, .app {
+/* ===================================================================
+   FORCE FULL-WIDTH OVERRIDES ACROSS ALL GRADIO WRAPPER COMPONENTS
+   =================================================================== */
+html, body, #root, .gradio-container, .main, .app, .wrap, .contain {
   background:var(--paper) !important;
   color:var(--ink) !important;
   font-family:Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  max-width: 100% !important;
+  width: 100% !important;
 }
 
 body {
   min-height:100vh;
+  margin: 0 !important;
+  padding: 0 !important;
   background:
     radial-gradient(circle at 18% 0%, rgba(216,162,75,.16), transparent 34%),
     radial-gradient(circle at 88% 12%, rgba(120,184,165,.12), transparent 32%),
     linear-gradient(180deg, #090b0f 0%, #11151b 58%, #090b0f 100%) !important;
 }
 
-.gradio-container {
-  max-width:none !important;
-  width:100% !important;
-  margin:0 !important;
-  padding:28px 28px 56px !important;
-  min-height:100vh !important;
-  background:transparent !important;
-}
-
+.gradio-container,
 .gradio-container .main,
 .gradio-container .app,
 .gradio-container .wrap,
-.gradio-container .contain {
-  width:100% !important;
-  max-width:none !important;
-  margin:0 !important;
-  padding:0 !important;
+.gradio-container .contain,
+.gradio-container .compact,
+.gradio-container .form {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
 }
 
-.gradio-container .main,
-.gradio-container .app {
+.gradio-container {
+  padding: 24px !important;
+  box-sizing: border-box !important;
   min-height:100vh !important;
+  background:transparent !important;
 }
 
 .prose, .markdown, .gr-form, .gr-box, .block, .input-container, .form, .panel, .gap {
@@ -460,6 +476,8 @@ body {
 }
 
 .hero {
+  width: 100% !important;
+  box-sizing: border-box !important;
   min-height:390px;
   display:grid;
   align-items:center;
@@ -494,7 +512,6 @@ body {
   letter-spacing:0;
 }
 
-/* Custom class for the premium counting tag */
 .search-counter-tag {
   color: var(--accent-2) !important;
   font-size: 14px !important;
@@ -503,31 +520,27 @@ body {
   letter-spacing: 0.5px;
 }
 
-/* Container to pull heading and badge onto the exact same line */
-/* Container to push heading to the left and badge to the absolute right */
 .header-inline-wrapper {
   display: flex;
-  align-items: center;       /* Centers them perfectly vertically */
-  justify-content: space-between; /* Pushes content to opposite sides */
-  width: 100%;               /* Spans the full width of the screen */
-  margin: 34px 0 14px;       /* Keeps your clean spacing layouts */
+  align-items: center;      
+  justify-content: space-between; 
+  width: 100%;              
+  margin: 34px 0 14px;       
 }
 
-/* Overrides the heading margin reset since it's now inside a container */
 .header-inline-wrapper .section-title {
   margin: 0 !important;
 }
 
-/* Premium micro-badge styling for the book counter */
 .results-counter {
   font-size: 14px !important;
   font-weight: 600 !important;
-  color: var(--accent-2) !important; /* Premium sage teal accent color */
+  color: var(--accent-2) !important; 
   letter-spacing: 0.5px;
   background: rgba(120, 184, 165, 0.12);
-  padding: 6px 16px;          /* Slightly wider padding for balanced symmetry */
-  border-radius: 999px;       /* Beautiful modern pill shape */
-  white-space: nowrap;        /* Prevents the text from wrapping onto two lines */
+  padding: 6px 16px;          
+  border-radius: 999px;       
+  white-space: nowrap;        
 }
 
 .results-counter.error-color {
@@ -542,6 +555,8 @@ body {
   border-radius:8px;
   background:linear-gradient(180deg, rgba(21,26,32,.96), rgba(15,18,23,.96)) !important;
   box-shadow:0 16px 52px rgba(0, 0, 0, .32);
+  width: 100% !important;
+  box-sizing: border-box !important;
 }
 
 #search-panel label, #search-panel .wrap label {
@@ -573,6 +588,7 @@ button.primary:hover {
   display:grid;
   grid-template-columns:repeat(2, minmax(0, 1fr));
   gap:14px;
+  width: 100% !important;
 }
 
 .results-grid,
@@ -591,6 +607,195 @@ button.primary:hover {
   background:var(--panel);
   color:#f7efe5 !important;
   box-shadow:0 14px 34px rgba(0, 0, 0, .24);
+  align-items: start;
+}
+
+.book-body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.description {
+  margin: 0;
+  color: #f7efe5 !important;
+  font-size: 14px;
+  line-height: 1.55;
+  flex-grow: 1;
+}
+
+/* ===================================================================
+   MODERN OVERLAY STYLE SEE MORE LINKS & CARD DIALOG COMPONENT
+   =================================================================== */
+.see-more-link {
+  background: none !important;
+  border: none !important;
+  color: var(--accent) !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  padding: 0 !important;
+  font-size: 13px !important;
+  text-decoration: underline !important;
+  display: inline-block;
+  margin-left: 2px;
+}
+
+.see-more-link:hover {
+  filter: brightness(1.2);
+}
+
+/* Native Modal Core Layout Configuration */
+.premium-book-dialog {
+  border: none !important;
+  padding: 0 !important;
+  background: transparent !important;
+  max-width: 780px;
+  width: 90%;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  overflow: visible;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+}
+
+/* Smooth pop animation when dialogue renders */
+.premium-book-dialog[open] {
+  animation: fadeInPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@keyframes fadeInPop {
+  from { opacity: 0; transform: translate(-50%, -46%) scale(0.96); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+/* Backdrop glassmorphism variables */
+.premium-book-dialog::backdrop {
+  background: rgba(4, 5, 7, 0.82) !important;
+  backdrop-filter: blur(6px) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
+}
+
+.modal-card-wrapper {
+  background: #151a20;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  padding: 32px;
+  position: relative;
+  color: var(--ink);
+}
+
+.modal-close-btn {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  background: transparent !important;
+  border: none !important;
+  color: var(--muted) !important;
+  font-size: 28px !important;
+  cursor: pointer !important;
+  line-height: 1;
+  transition: color 0.2s;
+}
+
+.modal-close-btn:hover {
+  color: var(--accent-3) !important;
+}
+
+.modal-grid-layout {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 28px;
+  align-items: start;
+}
+
+.modal-cover-sidebar {
+  width: 200px;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
+
+.modal-cover-sidebar img {
+  width: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.modal-cover-sidebar .cover-fallback {
+  min-height: 280px;
+}
+
+.modal-main-content h2 {
+  font-family: Georgia, serif;
+  font-size: 32px;
+  margin: 6px 0 4px;
+  color: #fff4df !important;
+  line-height: 1.2;
+}
+
+.modal-author-sub {
+  font-size: 16px;
+  color: #f0d9bd !important;
+  margin: 0 0 16px 0;
+}
+
+.modal-meta-badges {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.modal-meta-badges .badge {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(216, 162, 75, 0.15);
+  color: #f5d59b;
+  font-size: 13px;
+}
+
+.modal-meta-badges .emotion-badge {
+  background: rgba(120, 184, 165, 0.18);
+  color: #a7ead8;
+}
+
+.modal-divider {
+  border: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.1);
+  margin: 16px 0;
+}
+
+.modal-section-heading {
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--accent);
+  margin: 0 0 8px 0;
+}
+
+.modal-description-scrollbox {
+  max-height: 180px;
+  overflow-y: auto;
+  padding-right: 12px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #e2dcd5;
+}
+
+/* Modal Internal Scroll Tracking */
+.modal-description-scrollbox::-webkit-scrollbar {
+  width: 5px;
+}
+.modal-description-scrollbox::-webkit-scrollbar-track {
+  background: rgba(255,255,255,0.02);
+}
+.modal-description-scrollbox::-webkit-scrollbar-thumb {
+  background: rgba(216, 162, 75, 0.3);
+  border-radius: 4px;
 }
 
 .book-cover {
@@ -652,18 +857,12 @@ button.primary:hover {
   font-size:13px;
 }
 
-.description {
-  margin:0;
-  color:#f7efe5 !important;
-  font-size:14px;
-  line-height:1.55;
-}
-
 .book-meta {
   display:flex;
   flex-wrap:wrap;
   gap:8px;
-  margin-top:12px;
+  margin-top:auto;
+  padding-top: 12px;
 }
 
 .book-meta span {
@@ -718,26 +917,35 @@ button.primary:hover {
   .cover-fallback {
     min-height:176px;
   }
+
+  /* Responsive styling adjustments for mobile views */
+  .modal-grid-layout {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .modal-cover-sidebar {
+    display: none;
+  }
 }
 
-/* ==========================================
-   FORCE HIGH-CONTRAST BOOK CARD TEXT (LIGHT MODE)
-   ========================================== */
+/* ===================================================================
+   LIGHT MODE DESIGN SPECIFICATIONS (PRESERVES TEXT VISIBILITY)
+   =================================================================== */
 html[data-theme-mode="light"] .book-card h3 {
-  color: #1a1105 !important; /* Rich deep charcoal brown for highly visible titles */
+  color: #1a1105 !important; 
 }
 
 html[data-theme-mode="light"] .author {
-  color: #5c4731 !important; /* Clear, legible dark-gray brown for authors */
+  color: #5c4731 !important; 
   font-weight: 600 !important;
 }
 
 html[data-theme-mode="light"] .description {
-  color: #3d3123 !important; /* Sharp dark ink color for description text */
+  color: #3d3123 !important; 
 }
 
 html[data-theme-mode="light"] .book-kicker {
-  color: #8a571c !important; /* Distinct dark amber accent for collection/genre tags */
+  color: #8a571c !important; 
 }
 
 html[data-theme-mode="light"],
@@ -745,9 +953,11 @@ html[data-theme-mode="light"] body,
 html[data-theme-mode="light"] #root,
 html[data-theme-mode="light"] .gradio-container,
 html[data-theme-mode="light"] .main,
-html[data-theme-mode="light"] .app {
-  background: #f6efe5 !important; /* Use a proper light paper color, not var(--paper) */
-  color: #1a1105 !important;      /* Proper dark base text color, not var(--ink) */
+html[data-theme-mode="light"] .app,
+html[data-theme-mode="light"] .wrap,
+html[data-theme-mode="light"] .contain {
+  background: #f6efe5 !important; 
+  color: #1a1105 !important;      
   color-scheme: light;
 }
 
@@ -759,7 +969,7 @@ html[data-theme-mode="light"] body {
 }
 
 html[data-theme-mode="light"] .hero {
-  color: #1a1105 !important; /* Dark ink for hero area */
+  color: #1a1105 !important; 
   border-color: rgba(122, 89, 58, .16) !important;
   background:
     linear-gradient(90deg, rgba(255,248,238,.96), rgba(248,236,219,.82) 50%, rgba(244,226,199,.62)),
@@ -768,7 +978,7 @@ html[data-theme-mode="light"] .hero {
 }
 
 html[data-theme-mode="light"] .eyebrow {
-  color: #a36f24 !important; /* Clear gold accent in light mode */
+  color: #a36f24 !important; 
 }
 
 html[data-theme-mode="light"] .hero h1,
@@ -776,7 +986,7 @@ html[data-theme-mode="light"] .book-card h3,
 html[data-theme-mode="light"] .book-kicker,
 html[data-theme-mode="light"] #search-panel label,
 html[data-theme-mode="light"] #search-panel .wrap label {
-  color: #1a1105 !important; /* Enforces visibility on container headers and labels */
+  color: #1a1105 !important; 
 }
 
 html[data-theme-mode="light"] .section-title {
@@ -834,12 +1044,49 @@ html[data-theme-mode="light"] .empty {
   color:#4a392c !important;
 }
 
-html[data-theme-mode="light"] .author {
-  color:#6f5744 !important;
+html[data-theme-mode="light"] .see-more-link {
+  color: #8e5821 !important;
 }
 
-html[data-theme-mode="light"] .description {
-  color:#4a392c !important;
+/* Light Theme Modal Styling Adaptations */
+html[data-theme-mode="light"] .modal-card-wrapper {
+  background: #fffdf9;
+  border-color: rgba(82, 62, 46, 0.16);
+  color: #1a1105;
+}
+
+html[data-theme-mode="light"] .modal-main-content h2 {
+  color: #1a1105 !important;
+}
+
+html[data-theme-mode="light"] .modal-author-sub {
+  color: #5c4731 !important;
+}
+
+html[data-theme-mode="light"] .modal-meta-badges .badge {
+  background: rgba(165, 106, 42, 0.1);
+  color: #965e26;
+}
+
+html[data-theme-mode="light"] .modal-meta-badges .emotion-badge {
+  background: rgba(95, 133, 117, 0.16);
+  color: #456c61;
+}
+
+html[data-theme-mode="light"] .modal-divider {
+  background: rgba(82, 62, 46, 0.1);
+}
+
+html[data-theme-mode="light"] .modal-section-heading {
+  color: #8e5821;
+}
+
+html[data-theme-mode="light"] .modal-description-scrollbox {
+  color: #3d3123;
+}
+
+html[data-theme-mode="light"] .modal-description-scrollbox::-webkit-scrollbar-thumb {
+  background: rgba(142, 88, 33, 0.25);
 }
 
 html[data-theme-mode="light"] .book-meta span {
@@ -871,17 +1118,12 @@ html[data-theme-mode="light"] .empty {
   border-color:rgba(82,62,46,.12);
 }
 
-/* ===================================================================
-   ADD THIS SnIPPET RIGHT HERE BEFORE THE CLOSING TRIPLE QUOTES
-   =================================================================== */
-/* Vertically aligns the search bar and the "Search Books" button */
 #search-panel .row {
   align-items: center !important;
   padding-left: 6px !important;
   padding-right: 14px !important;
 }
 
-/* Centers button content perfectly and sets a uniform height */
 #search-panel button.primary {
   height: 42px !important;
   display: inline-flex !important;
@@ -889,7 +1131,6 @@ html[data-theme-mode="light"] .empty {
   justify-content: center !important;
 }
 """
-
 
 HEADER_HTML = """
 <section class="hero">
@@ -899,7 +1140,6 @@ HEADER_HTML = """
   </div>
 </section>
 """
-
 
 if HAS_GRADIO and HAS_PANDAS:
   with gr.Blocks(title="The Obsidian Index", fill_width=True, fill_height=True) as demo:
@@ -920,11 +1160,7 @@ if HAS_GRADIO and HAS_PANDAS:
         collection = gr.Dropdown(COLLECTIONS, value="All", label="Collection")
         genre = gr.Dropdown(GENRES, value="All", label="Genre")
         mood = gr.Dropdown(MOODS, value="All", label="Mood / Emotion")
-
-    #gr.HTML('<h2 class="section-title">Recommendations</h2>')
     
-    #search_counter = gr.Markdown(value="Enter your choices above to view match index stats", elem_classes=["search-counter-tag"])
-    # Calculate total database books on initial run
     init_total = len(BOOKS_DF) if not BOOKS_DF.empty else 0
 
     search_counter = gr.HTML(
@@ -938,16 +1174,13 @@ if HAS_GRADIO and HAS_PANDAS:
 
     search_inputs = [query, collection, genre, mood]
 
-    # This handles resetting the view back to 6 books whenever someone submits a brand new search
     def trigger_new_search(q, c, g, m):
         html_out, btn_vis, count_txt = search_books(q, c, g, m, max_display=6)
         return html_out, 6, btn_vis, count_txt
 
-    # Bound handlers map outputs directly to include search_counter
     search_btn.click(trigger_new_search, inputs=search_inputs, outputs=[results, display_limit, load_more_btn, search_counter])
     query.submit(trigger_new_search, inputs=search_inputs, outputs=[results, display_limit, load_more_btn, search_counter])
 
-    # Custom incremental wrapper for load_more function to pass the tracking tag through
     def process_load_more(q, c, g, m, current_max):
         new_max = current_max + 6
         html_out, btn_vis, count_txt = search_books(q, c, g, m, new_max)
@@ -959,12 +1192,65 @@ if HAS_GRADIO and HAS_PANDAS:
         outputs=[results, display_limit, load_more_btn, search_counter]
     )
 
-
   if __name__ == "__main__":
     demo.launch(
       css=CUSTOM_CSS,
-      js="(() => { const applyTheme = () => { const theme = new URLSearchParams(window.location.search).get('__theme') === 'light' ? 'light' : 'dark'; document.documentElement.dataset.themeMode = theme; if (document.body) { document.body.dataset.themeMode = theme; } if (theme === 'light') { const hero = document.querySelector('.hero'); if (hero) { hero.style.setProperty('color', '#1a1105', 'important'); hero.style.setProperty('border-color', 'rgba(122, 89, 58, .16)', 'important'); hero.style.setProperty('background', 'linear-gradient(90deg, rgba(255,248,238,.96), rgba(248,236,219,.82) 50%, rgba(244,226,199,.62)), url(\"https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=1600&q=80\")', 'important'); hero.style.setProperty('box-shadow', '0 22px 64px rgba(120, 90, 58, .10)', 'important'); } const panel = document.querySelector('#search-panel'); if (panel) { panel.style.setProperty('background', 'linear-gradient(180deg, rgba(255,250,243,.98), rgba(245,236,224,.98))', 'important'); panel.style.setProperty('border-color', 'rgba(122, 89, 58, .14)', 'important'); panel.style.setProperty('box-shadow', '0 16px 42px rgba(120, 90, 58, .08)', 'important'); } const title = document.querySelector('.section-title'); if (title) { title.style.setProperty('color', '#1a1105', 'important'); } } }; const start = () => { applyTheme(); const observer = new MutationObserver(() => applyTheme()); observer.observe(document.documentElement, { childList: true, subtree: true }); setTimeout(() => observer.disconnect(), 10000); }; if (document.readyState === 'loading') { window.addEventListener('DOMContentLoaded', start, { once: true }); } else { start(); } window.addEventListener('load', applyTheme); })();",
-      share=True,
+      js="""
+(() => {
+  const syncTheme = () => {
+    // 1. Extract theme from Gradio query params
+    const theme = new URLSearchParams(window.location.search).get('__theme') === 'light' ? 'light' : 'dark';
+    
+    // 2. Set structural data attribute for CSS targeting
+    document.documentElement.setAttribute('data-theme-mode', theme);
+    if (document.body) {
+      document.body.setAttribute('data-theme-mode', theme);
+    }
+    
+    // 3. Fallback inline adjustments for runtime generated components
+    if (theme === 'light') {
+      const hero = document.querySelector('.hero');
+      if (hero) {
+        hero.style.setProperty('color', '#1a1105', 'important');
+        hero.style.setProperty('border-color', 'rgba(122, 89, 58, .16)', 'important');
+        hero.style.setProperty('background', 'linear-gradient(90deg, rgba(255,248,238,.96), rgba(248,236,219,.82) 50%, rgba(244,226,199,.62)), url("https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=1600&q=80")', 'important');
+        hero.style.setProperty('box-shadow', '0 22px 64px rgba(120, 90, 58, .10)', 'important');
+      }
+      const panel = document.querySelector('#search-panel');
+      if (panel) {
+        panel.style.setProperty('background', 'linear-gradient(180deg, rgba(255,250,243,.98), rgba(245,236,224,.98))', 'important');
+        panel.style.setProperty('border-color', 'rgba(122, 89, 58, .14)', 'important');
+        panel.style.setProperty('box-shadow', '0 16px 42px rgba(120, 90, 58, .08)', 'important');
+      }
+      document.querySelectorAll('.section-title').forEach(title => {
+        title.style.setProperty('color', '#1a1105', 'important');
+      });
+    }
+  };
+
+  // Continuous execution setup to capture dynamic Gradio DOM mutations
+  const observer = new MutationObserver((mutations) => {
+    let shouldSync = false;
+    for (let m of mutations) {
+      if (m.addedNodes.length > 0) {
+        shouldSync = true;
+        break;
+      }
+    }
+    if (shouldSync) syncTheme();
+  });
+
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+  
+  // Attach structural page event listeners
+  if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', syncTheme, { once: true });
+  } else {
+    syncTheme();
+  }
+  window.addEventListener('load', syncTheme);
+})();
+"""
     )
 else:
   if __name__ == "__main__":

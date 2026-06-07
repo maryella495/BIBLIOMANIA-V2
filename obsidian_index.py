@@ -408,114 +408,114 @@ CUSTOM_CSS = """
 }
 
 /* ===================================================================
-   FORCE FULL-WIDTH OVERRIDES ACROSS ALL GRADIO WRAPPER COMPONENTS
+   CRITICAL MAXIUM CONTENT EXPANSION & ANTI-WHITE FRAME PROTECTION
    =================================================================== */
-html, body, #root, .gradio-container, .main, .app, .wrap, .contain {
-  background:var(--paper) !important;
-  color:var(--ink) !important;
-  font-family:Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+html, body, #root, .gradio-container, .main, .app, .wrap, .contain, .container, .compact {
+  background: var(--paper) !important;
+  background-color: var(--paper) !important;
+  color: var(--ink) !important;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
   max-width: 100% !important;
   width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }
 
 body {
-  min-height:100vh;
-  margin: 0 !important;
-  padding: 0 !important;
+  min-height: 100vh;
   background:
     radial-gradient(circle at 18% 0%, rgba(216,162,75,.16), transparent 34%),
     radial-gradient(circle at 88% 12%, rgba(120,184,165,.12), transparent 32%),
     linear-gradient(180deg, #090b0f 0%, #11151b 58%, #090b0f 100%) !important;
 }
 
-.gradio-container,
-.gradio-container .main,
-.gradio-container .app,
-.gradio-container .wrap,
-.gradio-container .contain,
-.gradio-container .compact,
-.gradio-container .form {
-  width: 100% !important;
+/* Eliminate all constrained widths applied internally by Gradio Layout Engines */
+.gradio-container > .wrap,
+.gradio-container > .contain,
+.gradio-container .form,
+.gradio-container .gr-form,
+.gradio-container .gr-box,
+.gradio-container .gr-group,
+.gradio-container .block,
+.gradio-container .panel,
+.gradio-container .fieldset,
+.gradio-container .gr-block,
+.gradio-container .gr-wrapper,
+.gradio-container div[class*="container"] {
   max-width: 100% !important;
-  margin-left: 0 !important;
-  margin-right: 0 !important;
-}
-
-.gradio-container {
-  padding: 24px !important;
+  width: 100% !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border-color: var(--line) !important;
   box-sizing: border-box !important;
-  min-height:100vh !important;
-  background:transparent !important;
 }
 
-.prose, .markdown, .gr-form, .gr-box, .block, .input-container, .form, .panel, .gap {
-  border-color:var(--line) !important;
-  background:transparent !important;
+/* Inner App Padding Control */
+.gradio-container {
+  padding: 32px !important;
+  box-sizing: border-box !important;
+  min-height: 100vh !important;
 }
 
-.wrap, .contain, .form {
-  background:transparent !important;
+.prose, .markdown, .input-container, .gap {
+  border-color: var(--line) !important;
+  background: transparent !important;
+  background-color: transparent !important;
 }
 
 .gradio-container input,
 .gradio-container textarea,
 .gradio-container select,
-.gradio-container .dropdown-container,
-.gradio-container .wrap,
-.gradio-container .container {
-  background:var(--field) !important;
-  color:var(--ink) !important;
-  border-color:rgba(255,255,255,.11) !important;
+.gradio-container .dropdown-container {
+  background: var(--field) !important;
+  color: var(--ink) !important;
+  border-color: rgba(255,255,255,.11) !important;
 }
 
 .gradio-container input::placeholder,
 .gradio-container textarea::placeholder {
-  color:rgba(247,239,229,.48) !important;
+  color: rgba(247,239,229,.48) !important;
 }
 
+/* ===================================================================
+   COMPONENTS DESIGN
+   =================================================================== */
 .hero {
   width: 100% !important;
   box-sizing: border-box !important;
-  min-height:390px;
-  display:grid;
-  align-items:center;
-  padding:46px;
-  border:1px solid rgba(255,255,255,.16);
-  border-radius:8px;
+  min-height: 390px;
+  display: grid;
+  align-items: center;
+  padding: 54px;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 8px;
   background:
     linear-gradient(90deg, rgba(9,11,15,.94), rgba(9,11,15,.76) 46%, rgba(9,11,15,.26)),
     url("https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=1600&q=80");
-  background-size:cover;
-  background-position:center;
-  box-shadow:var(--shadow);
-  overflow:hidden;
+  background-size: cover;
+  background-position: center;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  margin-bottom: 24px;
 }
 
 .eyebrow {
-  margin:0 0 12px;
-  color:var(--accent);
-  font-size:12px;
-  font-weight:800;
-  letter-spacing:1.8px;
-  text-transform:uppercase;
+  margin: 0 0 12px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
 }
 
 .hero h1 {
-  max-width:760px;
-  margin:0;
-  color:var(--ink);
-  font-family:Georgia, "Times New Roman", serif;
-  font-size:clamp(38px, 6vw, 74px);
-  line-height:.98;
-  letter-spacing:0;
-}
-
-.search-counter-tag {
-  color: var(--accent-2) !important;
-  font-size: 14px !important;
-  font-weight: 600 !important;
-  margin-bottom: 16px !important;
-  letter-spacing: 0.5px;
+  max-width: 820px;
+  margin: 0;
+  color: var(--ink);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(38px, 6vw, 74px);
+  line-height: .98;
+  letter-spacing: 0;
 }
 
 .header-inline-wrapper {
@@ -523,7 +523,7 @@ body {
   align-items: center;      
   justify-content: space-between; 
   width: 100%;              
-  margin: 34px 0 14px;       
+  margin: 42px 0 18px;       
 }
 
 .header-inline-wrapper .section-title {
@@ -547,64 +547,62 @@ body {
 }
 
 #search-panel {
-  margin-top:22px;
-  padding:22px;
-  border:1px solid rgba(255,255,255,.14);
-  border-radius:8px;
-  background:linear-gradient(180deg, rgba(21,26,32,.96), rgba(15,18,23,.96)) !important;
-  box-shadow:0 16px 52px rgba(0, 0, 0, .32);
+  padding: 24px;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(21,26,32,.96), rgba(15,18,23,.96)) !important;
+  box-shadow: 0 16px 52px rgba(0, 0, 0, .32);
   width: 100% !important;
   box-sizing: border-box !important;
 }
 
 #search-panel label, #search-panel .wrap label {
-  color:var(--ink) !important;
-  font-weight:700 !important;
+  color: var(--ink) !important;
+  font-weight: 700 !important;
 }
 
 button.primary {
-  background:linear-gradient(135deg, #d8a24b, #c86f54) !important;
-  border-color:transparent !important;
-  color:#101318 !important;
-  border-radius:6px !important;
-  font-weight:800 !important;
+  background: linear-gradient(135deg, #d8a24b, #c86f54) !important;
+  border-color: transparent !important;
+  color: #101318 !important;
+  border-radius: 6px !important;
+  font-weight: 800 !important;
 }
 
 button.primary:hover {
-  filter:brightness(1.06);
+  filter: brightness(1.06);
 }
 
 .section-title {
-  margin:34px 0 14px;
-  font-family:Georgia, "Times New Roman", serif;
-  font-size:30px;
-  line-height:1.1;
-  color:#fff4df !important;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 32px;
+  line-height: 1.1;
+  color: #fff4df !important;
 }
 
 .results-grid {
-  display:grid;
-  grid-template-columns:repeat(2, minmax(0, 1fr));
-  gap:14px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
   width: 100% !important;
 }
 
 .results-grid,
 .results-grid * {
-  color:inherit;
+  color: inherit;
 }
 
 .book-card {
-  display:grid;
-  grid-template-columns:170px minmax(0, 1fr);
-  gap:22px;
-  min-height:268px;
-  padding:18px;
-  border:1px solid var(--line);
-  border-radius:8px;
-  background:var(--panel);
-  color:#f7efe5 !important;
-  box-shadow:0 14px 34px rgba(0, 0, 0, .24);
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: 22px;
+  min-height: 268px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: #f7efe5 !important;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .24);
   align-items: start;
 }
 
@@ -622,9 +620,6 @@ button.primary:hover {
   flex-grow: 1;
 }
 
-/* ===================================================================
-   MODERN OVERLAY STYLE SEE MORE LINKS & CARD DIALOG COMPONENT
-   =================================================================== */
 .see-more-link {
   background: none !important;
   border: none !important;
@@ -642,12 +637,12 @@ button.primary:hover {
   filter: brightness(1.2);
 }
 
-/* Native Modal Core Layout Configuration - Premium Widescreen Settings */
+/* Premium Dialog Layout Configurations */
 .premium-book-dialog {
   border: none !important;
   padding: 0 !important;
   background: transparent !important;
-  max-width: 1100px; /* Expanded layout configuration boundary */
+  max-width: 1100px;
   width: 92%;        
   border-radius: 14px;
   box-shadow: var(--shadow);
@@ -671,14 +666,13 @@ button.primary:hover {
 .premium-book-dialog::backdrop {
   background: rgba(4, 5, 7, 0.82) !important;
   backdrop-filter: blur(6px) !important;
-  -webkit-backdrop-filter: blur(6px) !important;
 }
 
 .modal-card-wrapper {
   background: #151a20;
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 14px;
-  padding: 42px; /* Open design breathing margin */
+  padding: 42px;
   position: relative;
   color: var(--ink);
 }
@@ -693,7 +687,6 @@ button.primary:hover {
   font-size: 28px !important;
   cursor: pointer !important;
   line-height: 1;
-  transition: color 0.2s;
 }
 
 .modal-close-btn:hover {
@@ -702,7 +695,7 @@ button.primary:hover {
 
 .modal-grid-layout {
   display: grid;
-  grid-template-columns: 260px 1fr; /* Increased image track viewport blueprint space */
+  grid-template-columns: 260px 1fr;
   gap: 40px;                        
   align-items: start;
 }
@@ -718,10 +711,6 @@ button.primary:hover {
   width: 100%;
   display: block;
   object-fit: cover;
-}
-
-.modal-cover-sidebar .cover-fallback {
-  min-height: 360px;
 }
 
 .modal-main-content h2 {
@@ -774,7 +763,7 @@ button.primary:hover {
 }
 
 .modal-description-scrollbox {
-  max-height: 320px; /* High capacity context length layout allocation */
+  max-height: 320px;
   overflow-y: auto;
   padding-right: 16px;
   font-size: 16px;   
@@ -782,135 +771,119 @@ button.primary:hover {
   color: #e2dcd5;
 }
 
-.modal-description-scrollbox::-webkit-scrollbar {
-  width: 5px;
-}
-.modal-description-scrollbox::-webkit-scrollbar-track {
-  background: rgba(255,255,255,0.02);
-}
-.modal-description-scrollbox::-webkit-scrollbar-thumb {
-  background: rgba(216, 162, 75, 0.3);
-  border-radius: 4px;
-}
-
 .book-cover {
-  width:170px;
-  min-height:238px;
-  border-radius:6px;
-  overflow:hidden;
-  background:#1e242b;
+  width: 170px;
+  min-height: 238px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #1e242b;
 }
 
 .book-cover img {
-  width:100%;
-  height:100%;
-  object-fit:cover;
-  display:block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .cover-fallback {
-  height:100%;
-  min-height:238px;
-  display:flex;
-  flex-direction:column;
-  justify-content:space-between;
-  padding:14px;
-  background:linear-gradient(145deg, #254f55, #9f5745 82%);
-  color:#fffaf2;
+  height: 100%;
+  min-height: 238px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px;
+  background: linear-gradient(145deg, #254f55, #9f5745 82%);
+  color: #fffaf2;
 }
 
 .cover-fallback span {
-  font-family:Georgia, "Times New Roman", serif;
-  font-size:32px;
+  font-family: Georgia, serif;
+  font-size: 32px;
 }
 
 .cover-fallback small {
-  font-size:10px;
-  line-height:1.3;
+  font-size: 10px;
+  line-height: 1.3;
 }
 
 .book-kicker {
-  color:var(--accent);
-  font-size:11px;
-  font-weight:800;
-  letter-spacing:1.1px;
-  text-transform:uppercase;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
 }
 
 .book-card h3 {
-  margin:7px 0 3px;
-  font-family:Georgia, "Times New Roman", serif;
-  font-size:24px;
-  line-height:1.1;
-  letter-spacing:0;
-  color:#fff4df !important;
+  margin: 7px 0 3px;
+  font-family: Georgia, serif;
+  font-size: 24px;
+  line-height: 1.1;
+  color: #fff4df !important;
 }
 
 .author {
-  margin:0 0 10px;
-  color:#f0d9bd !important;
-  font-size:13px;
+  margin: 0 0 10px;
+  color: #f0d9bd !important;
+  font-size: 13px;
 }
 
 .book-meta {
-  display:flex;
-  flex-wrap:wrap;
-  gap:8px;
-  margin-top:auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
   padding-top: 12px;
 }
 
 .book-meta span {
-  padding:5px 8px;
-  border-radius:999px;
-  background:rgba(216,162,75,.15);
-  color:#f5d59b;
-  font-size:12px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: rgba(216,162,75,.15);
+  color: #f5d59b;
+  font-size: 12px;
 }
 
 .book-meta .emotion-badge {
-  background:rgba(120,184,165,.18);
-  color:#a7ead8;
+  background: rgba(120,184,165,.18);
+  color: #a7ead8;
 }
 
 .empty {
-  padding:28px;
-  border:1px dashed var(--line);
-  border-radius:8px;
-  color:var(--muted);
-  background:rgba(255,255,255,.05);
+  padding: 28px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  background: rgba(255,255,255,.05);
 }
 
 @media (max-width:960px) {
   .gradio-container {
-    padding:14px !important;
+    padding: 16px !important;
   }
 
   .hero {
-    padding:24px;
-    min-height:310px;
+    padding: 28px;
+    min-height: 310px;
     background:
       linear-gradient(180deg, rgba(9,11,15,.94), rgba(9,11,15,.76)),
       url("https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=1000&q=80");
-    background-size:cover;
+    background-size: cover;
   }
 
   .results-grid {
-    grid-template-columns:1fr;
+    grid-template-columns: 1fr;
   }
 
   .book-card {
-    grid-template-columns:124px minmax(0, 1fr);
-    gap:16px;
+    grid-template-columns: 124px minmax(0, 1fr);
+    gap: 16px;
   }
 
   .book-cover {
-    width:124px;
-    min-height:176px;
-  }
-
-  .cover-fallback {
-    min-height:176px;
+    width: 124px;
+    min-height: 176px;
   }
 
   .modal-grid-layout {
@@ -920,31 +893,11 @@ button.primary:hover {
   .modal-cover-sidebar {
     display: none;
   }
-  .modal-card-wrapper {
-    padding: 24px;
-  }
 }
 
 /* ===================================================================
-   LIGHT MODE DESIGN SPECIFICATIONS (PRESERVES TEXT VISIBILITY)
+   LIGHT THEMING MAXIMUM SIZING AND BACKDROP SYNC
    =================================================================== */
-html[data-theme-mode="light"] .book-card h3 {
-  color: #1a1105 !important; 
-}
-
-html[data-theme-mode="light"] .author {
-  color: #5c4731 !important; 
-  font-weight: 600 !important;
-}
-
-html[data-theme-mode="light"] .description {
-  color: #3d3123 !important; 
-}
-
-html[data-theme-mode="light"] .book-kicker {
-  color: #8a571c !important; 
-}
-
 html[data-theme-mode="light"],
 html[data-theme-mode="light"] body,
 html[data-theme-mode="light"] #root,
@@ -952,10 +905,11 @@ html[data-theme-mode="light"] .gradio-container,
 html[data-theme-mode="light"] .main,
 html[data-theme-mode="light"] .app,
 html[data-theme-mode="light"] .wrap,
-html[data-theme-mode="light"] .contain {
+html[data-theme-mode="light"] .contain,
+html[data-theme-mode="light"] div[class*="container"] {
   background: #f6efe5 !important; 
+  background-color: #f6efe5 !important; 
   color: #1a1105 !important;      
-  color-scheme: light;
 }
 
 html[data-theme-mode="light"] body {
@@ -966,7 +920,6 @@ html[data-theme-mode="light"] body {
 }
 
 html[data-theme-mode="light"] .hero {
-  color: #1a1105 !important; 
   border-color: rgba(122, 89, 58, .16) !important;
   background:
     linear-gradient(90deg, rgba(255,248,238,.96), rgba(248,236,219,.82) 50%, rgba(244,226,199,.62)),
@@ -974,10 +927,7 @@ html[data-theme-mode="light"] .hero {
   box-shadow: 0 22px 64px rgba(120, 90, 58, .10) !important;
 }
 
-html[data-theme-mode="light"] .eyebrow {
-  color: #a36f24 !important; 
-}
-
+html[data-theme-mode="light"] .eyebrow { color: #a36f24 !important; }
 html[data-theme-mode="light"] .hero h1,
 html[data-theme-mode="light"] .book-card h3,
 html[data-theme-mode="light"] .book-kicker,
@@ -986,143 +936,82 @@ html[data-theme-mode="light"] #search-panel .wrap label {
   color: #1a1105 !important; 
 }
 
-html[data-theme-mode="light"] .section-title {
-  color: #1a1105 !important;
-}
+html[data-theme-mode="light"] .section-title { color: #1a1105 !important; }
 
 html[data-theme-mode="light"] #search-panel {
-  background:linear-gradient(180deg, rgba(255,250,243,.98), rgba(245,236,224,.98)) !important;
-  border-color:rgba(122, 89, 58, .14) !important;
-  box-shadow:0 16px 42px rgba(120, 90, 58, .08) !important;
+  background: linear-gradient(180deg, rgba(255,250,243,.98), rgba(245,236,224,.98)) !important;
+  border-color: rgba(122, 89, 58, .14) !important;
+  box-shadow: 0 16px 42px rgba(120, 90, 58, .08) !important;
 }
 
 html[data-theme-mode="light"] .gradio-container input,
 html[data-theme-mode="light"] .gradio-container textarea,
 html[data-theme-mode="light"] .gradio-container select,
-html[data-theme-mode="light"] .gradio-container .dropdown-container,
-html[data-theme-mode="light"] .gradio-container .wrap,
-html[data-theme-mode="light"] .gradio-container .container {
-  background:#fffdf9 !important;
-  color:#1a1105 !important;
-  border-color:rgba(82,62,46,.14) !important;
-}
-
-html[data-theme-mode="light"] .gradio-container input::placeholder,
-html[data-theme-mode="light"] .gradio-container textarea::placeholder {
-  color:rgba(47,36,25,.46) !important;
+html[data-theme-mode="light"] .gradio-container .dropdown-container {
+  background: #fffdf9 !important;
+  color: #1a1105 !important;
+  border-color: rgba(82,62,46,.14) !important;
 }
 
 html[data-theme-mode="light"] button.primary {
-  background:linear-gradient(135deg, #deb56f, #c98d52) !important;
-  color:#2b1c10 !important;
-  box-shadow:0 10px 22px rgba(160, 111, 52, .18) !important;
+  background: linear-gradient(135deg, #deb56f, #c98d52) !important;
+  color: #2b1c10 !important;
+  box-shadow: 0 10px 22px rgba(160, 111, 52, .18) !important;
 }
 
 html[data-theme-mode="light"] .book-card {
-  background:linear-gradient(180deg, rgba(255,251,244,.98), rgba(247,239,229,.98));
-  color:#1a1105 !important;
-  border-color:rgba(82,62,46,.12) !important;
-  box-shadow:0 14px 34px rgba(106, 82, 57, .10) !important;
-}
-
-html[data-theme-mode="light"] .book-cover {
-  background:#e9dcc9;
+  background: linear-gradient(180deg, rgba(255,251,244,.98), rgba(247,239,229,.98));
+  color: #1a1105 !important;
+  border-color: rgba(82,62,46,.12) !important;
+  box-shadow: 0 14px 34px rgba(106, 82, 57, .10) !important;
 }
 
 html[data-theme-mode="light"] .cover-fallback {
-  background:linear-gradient(145deg, #dfe9e3, #ead0b8 82%);
-  color:#3a2b1f;
+  background: linear-gradient(145deg, #dfe9e3, #ead0b8 82%);
+  color: #3a2b1f;
 }
 
 html[data-theme-mode="light"] .cover-fallback small,
 html[data-theme-mode="light"] .author,
 html[data-theme-mode="light"] .description,
 html[data-theme-mode="light"] .empty {
-  color:#4a392c !important;
+  color: #4a392c !important;
 }
 
-html[data-theme-mode="light"] .see-more-link {
-  color: #8e5821 !important;
-}
-
-/* Light Theme Modal Styling Adaptations */
+html[data-theme-mode="light"] .see-more-link { color: #8e5821 !important; }
 html[data-theme-mode="light"] .modal-card-wrapper {
   background: #fffdf9;
   border-color: rgba(82, 62, 46, 0.16);
   color: #1a1105;
 }
-
-html[data-theme-mode="light"] .modal-main-content h2 {
-  color: #1a1105 !important;
-}
-
-html[data-theme-mode="light"] .modal-author-sub {
-  color: #5c4731 !important;
-}
-
+html[data-theme-mode="light"] .modal-main-content h2 { color: #1a1105 !important; }
+html[data-theme-mode="light"] .modal-author-sub { color: #5c4731 !important; }
 html[data-theme-mode="light"] .modal-meta-badges .badge {
   background: rgba(165, 106, 42, 0.1);
   color: #965e26;
 }
-
 html[data-theme-mode="light"] .modal-meta-badges .emotion-badge {
   background: rgba(95, 133, 117, 0.16);
   color: #456c61;
 }
-
-html[data-theme-mode="light"] .modal-divider {
-  background: rgba(82, 62, 46, 0.1);
-}
-
-html[data-theme-mode="light"] .modal-section-heading {
-  color: #8e5821;
-}
-
-html[data-theme-mode="light"] .modal-description-scrollbox {
-  color: #3d3123;
-}
-
-html[data-theme-mode="light"] .modal-description-scrollbox::-webkit-scrollbar-thumb {
-  background: rgba(142, 88, 33, 0.25);
-}
-
+html[data-theme-mode="light"] .modal-divider { background: rgba(82, 62, 46, 0.1); }
+html[data-theme-mode="light"] .modal-section-heading { color: #8e5821; }
+html[data-theme-mode="light"] .modal-description-scrollbox { color: #3d3123; }
 html[data-theme-mode="light"] .book-meta span {
-  background:rgba(165,106,42,.10);
-  color:#965e26;
+  background: rgba(165,106,42,.10);
+  color: #965e26;
 }
-
 html[data-theme-mode="light"] .book-meta .emotion-badge {
-  background:rgba(95,133,117,.16);
-  color:#456c61;
+  background: rgba(95, 133, 117, 0.16);
+  color: #456c61;
 }
-
-html[data-theme-mode="light"] .results-counter,
-html[data-theme-mode="light"] .search-counter-tag {
-  color:#8e5821 !important;
-}
-
 html[data-theme-mode="light"] .results-counter {
-  background:rgba(165,106,42,.10);
+  color: #8e5821 !important;
+  background: rgba(165,106,42,.10);
 }
-
 html[data-theme-mode="light"] .results-counter.error-color {
-  background:rgba(169,92,67,.12);
-  color:#8f4c39 !important;
-}
-
-html[data-theme-mode="light"] .empty {
-  background:rgba(255,255,255,.82);
-  border-color:rgba(82,62,46,.12);
-}
-
-@media (max-width:960px) {
-  .modal-grid-layout {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-  .modal-cover-sidebar {
-    display: none;
-  }
+  background: rgba(169,92,67,.12);
+  color: #8f4c39 !important;
 }
 
 #search-panel .row {
@@ -1255,25 +1144,15 @@ if HAS_GRADIO and HAS_PANDAS:
 else:
   if __name__ == "__main__":
     missing = []
-    if not HAS_PANDAS:
-      missing.append("pandas")
-    if not HAS_GRADIO:
-      missing.append("gradio")
-    if not HAS_SENT_TRANS:
-      missing.append("sentence-transformers")
-    if not HAS_CHROMA:
-      missing.append("langchain_chroma / chromadb")
+    if not HAS_PANDAS: missing.append("pandas")
+    if not HAS_GRADIO: missing.append("gradio")
+    if not HAS_SENT_TRANS: missing.append("sentence-transformers")
+    if not HAS_CHROMA: missing.append("langchain_chroma / chromadb")
 
-    print("⚠️  Missing optional dependencies:", ", ".join(missing) if missing else "None")
-    print("To enable full functionality (UI + semantic search), install:")
-    print("  python -m pip install --upgrade pip")
-    print("  pip install pandas gradio \"sentence-transformers\" chromadb langchain")
-
+    print("⚠️ Missing optional dependencies:", ", ".join(missing) if missing else "None")
     if HAS_PANDAS:
       try:
         print("\nFeatured books (preview):")
         print(featured_books())
       except Exception:
-        print("Could not render featured books (an error occurred).")
-    else:
-      print("Install pandas to view dataset-based previews.")
+        print("Could not render featured books.")

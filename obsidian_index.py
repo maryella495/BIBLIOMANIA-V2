@@ -232,7 +232,6 @@ def render_cards(rows):
         return '<div class="empty">No matching books found. Try a broader search.</div>'
 
     cards = []
-    # Using enumerate to establish unique dynamic string IDs for each native overlay modal
     for idx, (_, row) in enumerate(rows.iterrows()):
         title = html.escape(clean_text(row.get("title"), "Untitled"))
         authors = html.escape(clean_text(row.get("authors")))
@@ -250,7 +249,6 @@ def render_cards(rows):
         modal_id = f"book-modal-{idx}"
         cover_element = book_cover_html(row)
         
-        # Premium truncation layout infrastructure
         if len(full_description) > 160:
             preview_text = full_description[:150]
             description_html = f"""
@@ -644,14 +642,14 @@ button.primary:hover {
   filter: brightness(1.2);
 }
 
-/* Native Modal Core Layout Configuration */
+/* Native Modal Core Layout Configuration - Premium Widescreen Settings */
 .premium-book-dialog {
   border: none !important;
   padding: 0 !important;
   background: transparent !important;
-  max-width: 780px;
-  width: 90%;
-  border-radius: 12px;
+  max-width: 1100px; /* Expanded layout configuration boundary */
+  width: 92%;        
+  border-radius: 14px;
   box-shadow: var(--shadow);
   overflow: visible;
   position: fixed;
@@ -661,7 +659,6 @@ button.primary:hover {
   margin: 0;
 }
 
-/* Smooth pop animation when dialogue renders */
 .premium-book-dialog[open] {
   animation: fadeInPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
@@ -671,7 +668,6 @@ button.primary:hover {
   to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
 
-/* Backdrop glassmorphism variables */
 .premium-book-dialog::backdrop {
   background: rgba(4, 5, 7, 0.82) !important;
   backdrop-filter: blur(6px) !important;
@@ -681,8 +677,8 @@ button.primary:hover {
 .modal-card-wrapper {
   background: #151a20;
   border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 12px;
-  padding: 32px;
+  border-radius: 14px;
+  padding: 42px; /* Open design breathing margin */
   position: relative;
   color: var(--ink);
 }
@@ -706,16 +702,16 @@ button.primary:hover {
 
 .modal-grid-layout {
   display: grid;
-  grid-template-columns: 200px 1fr;
-  gap: 28px;
+  grid-template-columns: 260px 1fr; /* Increased image track viewport blueprint space */
+  gap: 40px;                        
   align-items: start;
 }
 
 .modal-cover-sidebar {
-  width: 200px;
+  width: 260px; 
   border-radius: 8px;
   overflow: hidden;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  box-shadow: 0 12px 36px rgba(0,0,0,0.55);
 }
 
 .modal-cover-sidebar img {
@@ -725,7 +721,7 @@ button.primary:hover {
 }
 
 .modal-cover-sidebar .cover-fallback {
-  min-height: 280px;
+  min-height: 360px;
 }
 
 .modal-main-content h2 {
@@ -778,15 +774,14 @@ button.primary:hover {
 }
 
 .modal-description-scrollbox {
-  max-height: 180px;
+  max-height: 320px; /* High capacity context length layout allocation */
   overflow-y: auto;
-  padding-right: 12px;
-  font-size: 15px;
-  line-height: 1.6;
+  padding-right: 16px;
+  font-size: 16px;   
+  line-height: 1.65;
   color: #e2dcd5;
 }
 
-/* Modal Internal Scroll Tracking */
 .modal-description-scrollbox::-webkit-scrollbar {
   width: 5px;
 }
@@ -886,7 +881,7 @@ button.primary:hover {
   background:rgba(255,255,255,.05);
 }
 
-@media (max-width:820px) {
+@media (max-width:960px) {
   .gradio-container {
     padding:14px !important;
   }
@@ -918,13 +913,15 @@ button.primary:hover {
     min-height:176px;
   }
 
-  /* Responsive styling adjustments for mobile views */
   .modal-grid-layout {
     grid-template-columns: 1fr;
     gap: 16px;
   }
   .modal-cover-sidebar {
     display: none;
+  }
+  .modal-card-wrapper {
+    padding: 24px;
   }
 }
 
@@ -1118,6 +1115,16 @@ html[data-theme-mode="light"] .empty {
   border-color:rgba(82,62,46,.12);
 }
 
+@media (max-width:960px) {
+  .modal-grid-layout {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .modal-cover-sidebar {
+    display: none;
+  }
+}
+
 #search-panel .row {
   align-items: center !important;
   padding-left: 6px !important;
@@ -1196,61 +1203,54 @@ if HAS_GRADIO and HAS_PANDAS:
     demo.launch(
       css=CUSTOM_CSS,
       js="""
-(() => {
-  const syncTheme = () => {
-    // 1. Extract theme from Gradio query params
-    const theme = new URLSearchParams(window.location.search).get('__theme') === 'light' ? 'light' : 'dark';
-    
-    // 2. Set structural data attribute for CSS targeting
-    document.documentElement.setAttribute('data-theme-mode', theme);
-    if (document.body) {
-      document.body.setAttribute('data-theme-mode', theme);
-    }
-    
-    // 3. Fallback inline adjustments for runtime generated components
-    if (theme === 'light') {
-      const hero = document.querySelector('.hero');
-      if (hero) {
-        hero.style.setProperty('color', '#1a1105', 'important');
-        hero.style.setProperty('border-color', 'rgba(122, 89, 58, .16)', 'important');
-        hero.style.setProperty('background', 'linear-gradient(90deg, rgba(255,248,238,.96), rgba(248,236,219,.82) 50%, rgba(244,226,199,.62)), url("https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=1600&q=80")', 'important');
-        hero.style.setProperty('box-shadow', '0 22px 64px rgba(120, 90, 58, .10)', 'important');
-      }
-      const panel = document.querySelector('#search-panel');
-      if (panel) {
-        panel.style.setProperty('background', 'linear-gradient(180deg, rgba(255,250,243,.98), rgba(245,236,224,.98))', 'important');
-        panel.style.setProperty('border-color', 'rgba(122, 89, 58, .14)', 'important');
-        panel.style.setProperty('box-shadow', '0 16px 42px rgba(120, 90, 58, .08)', 'important');
-      }
-      document.querySelectorAll('.section-title').forEach(title => {
-        title.style.setProperty('color', '#1a1105', 'important');
-      });
-    }
-  };
+      (() => {
+        const syncTheme = () => {
+          const theme = new URLSearchParams(window.location.search).get('__theme') === 'light' ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme-mode', theme);
+          if (document.body) {
+            document.body.setAttribute('data-theme-mode', theme);
+          }
+          if (theme === 'light') {
+            const hero = document.querySelector('.hero');
+            if (hero) {
+              hero.style.setProperty('color', '#1a1105', 'important');
+              hero.style.setProperty('border-color', 'rgba(122, 89, 58, .16)', 'important');
+              hero.style.setProperty('background', 'linear-gradient(90deg, rgba(255,248,238,.96), rgba(248,236,219,.82) 50%, rgba(244,226,199,.62)), url("https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=1600&q=80")', 'important');
+              hero.style.setProperty('box-shadow', '0 22px 64px rgba(120, 90, 58, .10)', 'important');
+            }
+            const panel = document.querySelector('#search-panel');
+            if (panel) {
+              panel.style.setProperty('background', 'linear-gradient(180deg, rgba(255,250,243,.98), rgba(245,236,224,.98))', 'important');
+              panel.style.setProperty('border-color', 'rgba(122, 89, 58, .14)', 'important');
+              panel.style.setProperty('box-shadow', '0 16px 42px rgba(120, 90, 58, .08)', 'important');
+            }
+            document.querySelectorAll('.section-title').forEach(title => {
+              title.style.setProperty('color', '#1a1105', 'important');
+            });
+          }
+        };
 
-  // Continuous execution setup to capture dynamic Gradio DOM mutations
-  const observer = new MutationObserver((mutations) => {
-    let shouldSync = false;
-    for (let m of mutations) {
-      if (m.addedNodes.length > 0) {
-        shouldSync = true;
-        break;
-      }
-    }
-    if (shouldSync) syncTheme();
-  });
+        const observer = new MutationObserver((mutations) => {
+          let shouldSync = false;
+          for (let m of mutations) {
+            if (m.addedNodes.length > 0) {
+              shouldSync = true;
+              break;
+            }
+          }
+          if (shouldSync) syncTheme();
+        });
 
-  observer.observe(document.documentElement, { childList: true, subtree: true });
-  
-  // Attach structural page event listeners
-  if (document.readyState === 'loading') {
-    window.addEventListener('DOMContentLoaded', syncTheme, { once: true });
-  } else {
-    syncTheme();
-  }
-  window.addEventListener('load', syncTheme);
-})();
-"""
+        observer.observe(document.documentElement, { childList: true, subtree: true });
+        if (document.readyState === 'loading') {
+          window.addEventListener('DOMContentLoaded', syncTheme, { once: true });
+        } else {
+          syncTheme();
+        }
+        window.addEventListener('load', syncTheme);
+      })();
+      """,
+      share=True,
     )
 else:
   if __name__ == "__main__":

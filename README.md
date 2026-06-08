@@ -1,3 +1,9 @@
+---
+title: Bibliomania
+app_file: obsidian_index.py
+sdk: gradio
+sdk_version: 6.14.0
+---
 # BookRecommender: End-to-End NLP Book Search System
 
 A complete NLP pipeline for book dataset cleaning, multi-stage classification, emotion enrichment, and semantic search with a Gradio web interface.

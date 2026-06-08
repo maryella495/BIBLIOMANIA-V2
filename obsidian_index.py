@@ -232,7 +232,7 @@ def render_cards(rows):
         
         full_description = html.escape(clean_text(row.get("description", row.get("cleaned_description")), "No description available."))
         
-        pages_text = f"<span>{pages} pages</span>" if pages and pages != "Unknown" else ""
+        pages_text = f"<span>{pages} Pages</span>" if pages and pages != "Unknown" else ""
         emotion_text = f'<span class="emotion-badge">{emotion}</span>' if emotion != "Unknown" else ""
         
         modal_id = f"book-modal-{idx}"
@@ -259,7 +259,7 @@ def render_cards(rows):
                 <p class="author">{authors}</p>
                 {description_html}
                 <div class="book-meta">
-                  <span>Rating {rating}</span>
+                  <span>★ Rating {rating}</span>
                   {pages_text}
                   {emotion_text}
                 </div>
@@ -276,7 +276,7 @@ def render_cards(rows):
                     <h2>{title}</h2>
                     <p class="modal-author-sub">By {authors}</p>
                     <div class="modal-meta-badges">
-                      <span class="badge">⭐ Rating {rating}</span>
+                      <span class="badge">★ Rating {rating}</span>
                       {f'<span class="badge">{pages} Pages</span>' if pages and pages != "Unknown" else ''}
                       {f'<span class="badge emotion-badge">{emotion}</span>' if emotion != "Unknown" else ''}
                     </div>
@@ -336,7 +336,6 @@ def rank_books(query, collection, genre, mood, minimum_rating):
         matches = haystack.str.contains(re.escape(term), regex=True).astype(float)
         score = score.add(matches, fill_value=0.0)
       
-      # FIX IMPLEMENTED HERE:
       df["search_score"] = score
       df = df.loc[df["search_score"] > 0].copy()
       df = df.sort_values(by="search_score", ascending=False)
@@ -362,7 +361,6 @@ def search_books(query, collection, genre, mood, max_display):
     ranked = rank_books(query, collection, genre, mood, minimum_rating=0)
     total_found = len(ranked)
     
-    # Text changed from "Recommendations" to "Results Recommendation" below:
     if total_found > 0:
         counter_html = f'<div class="header-inline-wrapper"><h2 class="section-title">Results Recommendation</h2><span class="results-counter">Found {total_found} matching books</span></div>'
     else:
@@ -419,7 +417,6 @@ body {
     linear-gradient(180deg, #090b0f 0%, #11151b 58%, #090b0f 100%) !important;
 }
 
-/* Eliminate all constrained widths applied internally by Gradio Layout Engines */
 .gradio-container > .wrap,
 .gradio-container > .contain,
 .gradio-container .form,
@@ -440,7 +437,6 @@ body {
   box-sizing: border-box !important;
 }
 
-/* Inner App Padding Control */
 .gradio-container {
   padding: 32px !important;
   box-sizing: border-box !important;
@@ -649,10 +645,8 @@ button.primary:hover {
 }
 
 @keyframes fadeInPop {
-  from { opacity: 0;
-  transform: translate(-50%, -46%) scale(0.96); }
-  to { opacity: 1; transform: translate(-50%, -50%) scale(1);
-  }
+  from { opacity: 0; transform: translate(-50%, -46%) scale(0.96); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
 
 .premium-book-dialog::backdrop {
@@ -726,17 +720,24 @@ button.primary:hover {
   margin-bottom: 20px;
 }
 
+/* FIX: Clear high-contrast properties for book badges */
+.book-meta span, 
 .modal-meta-badges .badge {
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: rgba(216, 162, 75, 0.15);
-  color: #f5d59b;
-  font-size: 13px;
+  padding: 6px 12px !important;
+  border-radius: 999px !important;
+  background: #251e16 !important;
+  border: 1px solid rgba(216, 162, 75, 0.35) !important;
+  color: #f5d59b !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  display: inline-flex !important;
 }
 
+.book-meta .emotion-badge,
 .modal-meta-badges .emotion-badge {
-  background: rgba(120, 184, 165, 0.18);
-  color: #a7ead8;
+  background: #15221e !important;
+  border: 1px solid rgba(120, 184, 165, 0.4) !important;
+  color: #a7ead8 !important;
 }
 
 .modal-divider {
@@ -829,19 +830,6 @@ button.primary:hover {
   padding-top: 12px;
 }
 
-.book-meta span {
-  padding: 5px 8px;
-  border-radius: 999px;
-  background: rgba(216,162,75,.15);
-  color: #f5d59b;
-  font-size: 12px;
-}
-
-.book-meta .emotion-badge {
-  background: rgba(120,184,165,.18);
-  color: #a7ead8;
-}
-
 .empty {
   padding: 28px;
   border: 1px dashed var(--line);
@@ -851,10 +839,7 @@ button.primary:hover {
 }
 
 @media (max-width:960px) {
-  .gradio-container {
-    padding: 16px !important;
-  }
-
+  .gradio-container { padding: 16px !important; }
   .hero {
     padding: 28px;
     min-height: 310px;
@@ -863,28 +848,11 @@ button.primary:hover {
       url("https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=1000&q=80");
     background-size: cover;
   }
-
-  .results-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .book-card {
-    grid-template-columns: 124px minmax(0, 1fr);
-    gap: 16px;
-  }
-
-  .book-cover {
-    width: 124px;
-    min-height: 176px;
-  }
-
-  .modal-grid-layout {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-  .modal-cover-sidebar {
-    display: none;
-  }
+  .results-grid { grid-template-columns: 1fr; }
+  .book-card { grid-template-columns: 124px minmax(0, 1fr); gap: 16px; }
+  .book-cover { width: 124px; min-height: 176px; }
+  .modal-grid-layout { grid-template-columns: 1fr; gap: 16px; }
+  .modal-cover-sidebar { display: none; }
 }
 
 /* ===================================================================
@@ -919,8 +887,7 @@ html[data-theme-mode="light"] .hero {
   box-shadow: 0 22px 64px rgba(120, 90, 58, .10) !important;
 }
 
-html[data-theme-mode="light"] .eyebrow { color: #a36f24 !important;
-}
+html[data-theme-mode="light"] .eyebrow { color: #a36f24 !important; }
 html[data-theme-mode="light"] .hero h1,
 html[data-theme-mode="light"] .book-card h3,
 html[data-theme-mode="light"] .book-kicker,
@@ -971,36 +938,32 @@ html[data-theme-mode="light"] .empty {
   color: #4a392c !important;
 }
 
-html[data-theme-mode="light"] .see-more-link { color: #8e5821 !important;
-}
+html[data-theme-mode="light"] .see-more-link { color: #8e5821 !important; }
 html[data-theme-mode="light"] .modal-card-wrapper {
   background: #fffdf9;
   border-color: rgba(82, 62, 46, 0.16);
   color: #1a1105;
 }
-html[data-theme-mode="light"] .modal-main-content h2 { color: #1a1105 !important;
-}
+html[data-theme-mode="light"] .modal-main-content h2 { color: #1a1105 !important; }
 html[data-theme-mode="light"] .modal-author-sub { color: #5c4731 !important; }
+
+/* Light mode high contrast overrides for badges */
+html[data-theme-mode="light"] .book-meta span,
 html[data-theme-mode="light"] .modal-meta-badges .badge {
-  background: rgba(165, 106, 42, 0.1);
-  color: #965e26;
+  background: #fff6e9 !important;
+  border-color: rgba(165, 106, 42, 0.4) !important;
+  color: #8e5821 !important;
 }
+html[data-theme-mode="light"] .book-meta .emotion-badge,
 html[data-theme-mode="light"] .modal-meta-badges .emotion-badge {
-  background: rgba(95, 133, 117, 0.16);
-  color: #456c61;
+  background: #f0f7f4 !important;
+  border-color: rgba(95, 133, 117, 0.4) !important;
+  color: #3b5c52 !important;
 }
-html[data-theme-mode="light"] .modal-divider { background: rgba(82, 62, 46, 0.1);
-}
+
+html[data-theme-mode="light"] .modal-divider { background: rgba(82, 62, 46, 0.1); }
 html[data-theme-mode="light"] .modal-section-heading { color: #8e5821; }
 html[data-theme-mode="light"] .modal-description-scrollbox { color: #3d3123; }
-html[data-theme-mode="light"] .book-meta span {
-  background: rgba(165,106,42,.10);
-  color: #965e26;
-}
-html[data-theme-mode="light"] .book-meta .emotion-badge {
-  background: rgba(95, 133, 117, 0.16);
-  color: #456c61;
-}
 html[data-theme-mode="light"] .results-counter {
   color: #8e5821 !important;
   background: rgba(165,106,42,.10);
@@ -1062,7 +1025,7 @@ if HAS_GRADIO and HAS_PANDAS:
     results = gr.HTML(value=featured_books())
 
     with gr.Row():
-        load_more_btn = gr.Button(" ︾ Load More Books", variant="secondary", visible=True)
+        load_more_btn = gr.Button(" ▼ Load More Books", variant="secondary", visible=True)
 
     search_inputs = [query, collection, genre, mood]
 
@@ -1137,7 +1100,6 @@ if HAS_GRADIO and HAS_PANDAS:
       share=True,
     )
 else:
-  
   if __name__ == "__main__":
     missing = []
     if not HAS_PANDAS: missing.append("pandas")

@@ -143,14 +143,14 @@ if HAS_CHROMA and HAS_SENT_TRANS and chroma_path.exists() and not getattr(BOOKS_
       persist_directory=str(chroma_path),
       embedding_function=embedding_model,
     )
-    print("?? Successfully linked Gradio Application to persistent Vector Store.")
+    print("🔮 Successfully linked Gradio Application to persistent Vector Store.")
   except Exception:
     db_books = None
-    print("? Could not initialize Chroma vector store. Falling back to keyword ranking.")
+    print("⚠️ Could not initialize Chroma vector store. Falling back to keyword ranking.")
 else:
   db_books = None
   if not chroma_path.exists():
-    print("?? 'chroma_db' folder not found. Falling back to legacy keyword ranking.")
+    print("💡 'chroma_db' folder not found. Falling back to legacy keyword ranking.")
 
 def dropdown_values(column):
     if BOOKS_DF.empty or column not in BOOKS_DF.columns:
@@ -229,7 +229,7 @@ def render_cards(rows):
         rating = html.escape(clean_text(row.get("average_rating"), "Not rated"))
         pages = html.escape(clean_text(row.get("num_pages"), ""))
         emotion = html.escape(dominant_emotion(row))
-        
+    
         full_description = html.escape(clean_text(row.get("description", row.get("cleaned_description")), "No description available."))
         
         pages_text = f"<span>{pages} Pages</span>" if pages and pages != "Unknown" else ""
@@ -243,7 +243,7 @@ def render_cards(rows):
             description_html = f"""
             <p class="description">
                 {preview_text}... 
-                <button class="see-more-link" onclick="document.getElementById('{modal_id}').showModal()">See More</button>
+                <button type="button" class="see-more-link" style="pointer-events: auto; cursor: pointer;" onclick="document.getElementById('{modal_id}').showModal()">See More</button>
             </p>
             """
         else:
@@ -309,13 +309,13 @@ def rank_books(query, collection, genre, mood, minimum_rating):
           continue
         words = content.split()
         if len(words) > 0:
-          clean_isbn = int(float(words[0].strip()))
+          clean_isbn = words[0].strip().split('.')[0]
           if clean_isbn not in vector_isbns:
             vector_isbns.append(clean_isbn)
       except (ValueError, IndexError):
         continue
 
-    df["isbn_lookup"] = df["isbn13"].apply(lambda x: int(float(x)) if pd.notnull(x) else 0)
+    df["isbn_lookup"] = df["isbn13"].astype(str).apply(lambda x: x.strip().split('.')[0] if pd.notnull(x) else "")
     mask = df["isbn_lookup"].isin(vector_isbns)
     df = df.loc[mask].copy()
 
@@ -508,7 +508,7 @@ body {
   display: flex;
   align-items: center;      
   justify-content: space-between; 
-  width: 100%;              
+  width: 100%;
   margin: 42px 0 18px;
 }
 
@@ -524,7 +524,7 @@ body {
   background: rgba(120, 184, 165, 0.12);
   padding: 6px 16px;          
   border-radius: 999px;       
-  white-space: nowrap;        
+  white-space: nowrap;
 }
 
 .results-counter.error-color {
@@ -645,8 +645,10 @@ button.primary:hover {
 }
 
 @keyframes fadeInPop {
-  from { opacity: 0; transform: translate(-50%, -46%) scale(0.96); }
-  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  from { opacity: 0;
+  transform: translate(-50%, -46%) scale(0.96); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1);
+}
 }
 
 .premium-book-dialog::backdrop {
@@ -849,9 +851,11 @@ button.primary:hover {
     background-size: cover;
   }
   .results-grid { grid-template-columns: 1fr; }
-  .book-card { grid-template-columns: 124px minmax(0, 1fr); gap: 16px; }
+  .book-card { grid-template-columns: 124px minmax(0, 1fr); gap: 16px;
+  }
   .book-cover { width: 124px; min-height: 176px; }
-  .modal-grid-layout { grid-template-columns: 1fr; gap: 16px; }
+  .modal-grid-layout { grid-template-columns: 1fr; gap: 16px;
+  }
   .modal-cover-sidebar { display: none; }
 }
 
@@ -887,7 +891,8 @@ html[data-theme-mode="light"] .hero {
   box-shadow: 0 22px 64px rgba(120, 90, 58, .10) !important;
 }
 
-html[data-theme-mode="light"] .eyebrow { color: #a36f24 !important; }
+html[data-theme-mode="light"] .eyebrow { color: #a36f24 !important;
+}
 html[data-theme-mode="light"] .hero h1,
 html[data-theme-mode="light"] .book-card h3,
 html[data-theme-mode="light"] .book-kicker,
@@ -911,6 +916,11 @@ html[data-theme-mode="light"] .gradio-container .dropdown-container {
   background: #fffdf9 !important;
   color: #1a1105 !important;
   border-color: rgba(82,62,46,.14) !important;
+}
+
+html[data-theme-mode="light"] input::placeholder,
+html[data-theme-mode="light"] textarea::placeholder {
+  color: rgba(82,62,46,.48) !important;
 }
 
 html[data-theme-mode="light"] button.primary {
@@ -938,13 +948,15 @@ html[data-theme-mode="light"] .empty {
   color: #4a392c !important;
 }
 
-html[data-theme-mode="light"] .see-more-link { color: #8e5821 !important; }
+html[data-theme-mode="light"] .see-more-link { color: #8e5821 !important;
+}
 html[data-theme-mode="light"] .modal-card-wrapper {
   background: #fffdf9;
   border-color: rgba(82, 62, 46, 0.16);
   color: #1a1105;
 }
-html[data-theme-mode="light"] .modal-main-content h2 { color: #1a1105 !important; }
+html[data-theme-mode="light"] .modal-main-content h2 { color: #1a1105 !important;
+}
 html[data-theme-mode="light"] .modal-author-sub { color: #5c4731 !important; }
 
 /* Light mode high contrast overrides for badges */
@@ -961,7 +973,8 @@ html[data-theme-mode="light"] .modal-meta-badges .emotion-badge {
   color: #3b5c52 !important;
 }
 
-html[data-theme-mode="light"] .modal-divider { background: rgba(82, 62, 46, 0.1); }
+html[data-theme-mode="light"] .modal-divider { background: rgba(82, 62, 46, 0.1);
+}
 html[data-theme-mode="light"] .modal-section-heading { color: #8e5821; }
 html[data-theme-mode="light"] .modal-description-scrollbox { color: #3d3123; }
 html[data-theme-mode="light"] .results-counter {
@@ -1053,7 +1066,8 @@ if HAS_GRADIO and HAS_PANDAS:
       js="""
       (() => {
         const syncTheme = () => {
-          const theme = new URLSearchParams(window.location.search).get('__theme') === 'light' ? 'light' : 'dark';
+          const theme = new URLSearchParams(window.location.search).get('__theme') === 'light' ?
+          'light' : 'dark';
           document.documentElement.setAttribute('data-theme-mode', theme);
           if (document.body) {
             document.body.setAttribute('data-theme-mode', theme);
@@ -1107,7 +1121,7 @@ else:
     if not HAS_SENT_TRANS: missing.append("sentence-transformers")
     if not HAS_CHROMA: missing.append("langchain_chroma / chromadb")
 
-    print("?? Missing optional dependencies:", ", ".join(missing) if missing else "None")
+    print("⚠️ Missing optional dependencies:", ", ".join(missing) if missing else "None")
     if HAS_PANDAS:
       try:
         print("\nFeatured books (preview):")

@@ -143,14 +143,14 @@ if HAS_CHROMA and HAS_SENT_TRANS and chroma_path.exists() and not getattr(BOOKS_
       persist_directory=str(chroma_path),
       embedding_function=embedding_model,
     )
-    print("🚀 Successfully linked Gradio Application to persistent Vector Store.")
+    print("?? Successfully linked Gradio Application to persistent Vector Store.")
   except Exception:
     db_books = None
-    print("❌ Could not initialize Chroma vector store. Falling back to keyword ranking.")
+    print("? Could not initialize Chroma vector store. Falling back to keyword ranking.")
 else:
   db_books = None
   if not chroma_path.exists():
-    print("ℹ️ 'chroma_db' folder not found. Falling back to legacy keyword ranking.")
+    print("?? 'chroma_db' folder not found. Falling back to legacy keyword ranking.")
 
 def dropdown_values(column):
     if BOOKS_DF.empty or column not in BOOKS_DF.columns:
@@ -362,10 +362,11 @@ def search_books(query, collection, genre, mood, max_display):
     ranked = rank_books(query, collection, genre, mood, minimum_rating=0)
     total_found = len(ranked)
     
+    # Text changed from "Recommendations" to "Results Recommendation" below:
     if total_found > 0:
-        counter_html = f'<div class="header-inline-wrapper"><h2 class="section-title">Recommendations</h2><span class="results-counter">Found {total_found} matching books</span></div>'
+        counter_html = f'<div class="header-inline-wrapper"><h2 class="section-title">Results Recommendation</h2><span class="results-counter">Found {total_found} matching books</span></div>'
     else:
-        counter_html = '<div class="header-inline-wrapper"><h2 class="section-title">Recommendations</h2><span class="results-counter error-color">No books found</span></div>'
+        counter_html = '<div class="header-inline-wrapper"><h2 class="section-title">Results Recommendation</h2><span class="results-counter error-color">No books found</span></div>'
     
     html_output = render_cards(ranked.head(max_display))
     button_visibility = gr.update(visible=total_found > max_display)
@@ -687,7 +688,7 @@ button.primary:hover {
 .modal-grid-layout {
   display: grid;
   grid-template-columns: 260px 1fr;
-  gap: 40px;                        
+  gap: 40px;                                 
   align-items: start;
 }
 
@@ -1144,7 +1145,7 @@ else:
     if not HAS_SENT_TRANS: missing.append("sentence-transformers")
     if not HAS_CHROMA: missing.append("langchain_chroma / chromadb")
 
-    print("⚠️ Missing optional dependencies:", ", ".join(missing) if missing else "None")
+    print("?? Missing optional dependencies:", ", ".join(missing) if missing else "None")
     if HAS_PANDAS:
       try:
         print("\nFeatured books (preview):")

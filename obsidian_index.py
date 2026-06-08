@@ -1061,7 +1061,7 @@ if HAS_GRADIO and HAS_PANDAS:
     results = gr.HTML(value=featured_books())
 
     with gr.Row():
-        load_more_btn = gr.Button("🔄 Load More Books", variant="secondary", visible=True)
+        load_more_btn = gr.Button(" ︾ Load More Books", variant="secondary", visible=True)
 
     search_inputs = [query, collection, genre, mood]
 
@@ -1136,6 +1136,7 @@ if HAS_GRADIO and HAS_PANDAS:
       share=True,
     )
 else:
+  
   if __name__ == "__main__":
     missing = []
     if not HAS_PANDAS: missing.append("pandas")

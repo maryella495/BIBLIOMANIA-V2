@@ -60,7 +60,6 @@ DATA_FILES = [
 ]
 EMOTION_COLUMNS = ["anger", "disgust", "fear", "joy", "neutral", "sadness", "surprise"]
 
-
 def clean_text(value, fallback="Unknown"):
   pandas_module = pd
   if pandas_module is None:
@@ -74,7 +73,6 @@ def clean_text(value, fallback="Unknown"):
   if not text or text.lower() == "nan":
     return fallback
   return text
-
 
 def load_dataset():
   if not HAS_PANDAS:
@@ -123,10 +121,8 @@ def load_dataset():
   empty.attrs["source_file"] = "No CSV found"
   return empty
 
-
 BOOKS_DF: Any = load_dataset()
 SOURCE_FILE = BOOKS_DF.attrs.get("source_file", "No CSV found")
-
 
 # ===================================================
 # ATTACH PERSISTENT CHROMADB INSTANT DISK READER
@@ -147,22 +143,20 @@ if HAS_CHROMA and HAS_SENT_TRANS and chroma_path.exists() and not getattr(BOOKS_
       persist_directory=str(chroma_path),
       embedding_function=embedding_model,
     )
-    print("✅ Successfully linked Gradio Application to persistent Vector Store.")
+    print("🚀 Successfully linked Gradio Application to persistent Vector Store.")
   except Exception:
     db_books = None
-    print("⚠️ Could not initialize Chroma vector store. Falling back to keyword ranking.")
+    print("❌ Could not initialize Chroma vector store. Falling back to keyword ranking.")
 else:
   db_books = None
   if not chroma_path.exists():
-    print("⚠️ 'chroma_db' folder not found. Falling back to legacy keyword ranking.")
-
+    print("ℹ️ 'chroma_db' folder not found. Falling back to legacy keyword ranking.")
 
 def dropdown_values(column):
     if BOOKS_DF.empty or column not in BOOKS_DF.columns:
         return ["All"]
     values = sorted(v for v in BOOKS_DF[column].dropna().astype(str).unique() if v.strip())
     return ["All"] + values
-
 
 COLLECTIONS = dropdown_values("simple_categories_binary")
 GENRES = dropdown_values("genre")
@@ -185,7 +179,6 @@ EMOTION_ALIASES = {
     "surprising": "surprise",
 }
 
-
 def book_cover_html(row):
     title = html.escape(clean_text(row.get("title"), "Untitled"))
     author = html.escape(clean_text(row.get("authors")))
@@ -201,7 +194,6 @@ def book_cover_html(row):
     </div>
     """
 
-
 def dominant_emotion_key(row):
     available = [column for column in EMOTION_COLUMNS if column in row.index]
     if not available:
@@ -212,7 +204,6 @@ def dominant_emotion_key(row):
         return ""
     return scores.idxmax()
 
-
 def dominant_emotion_series(df):
     available = [column for column in EMOTION_COLUMNS if column in df.columns]
     if not available or df.empty:
@@ -221,11 +212,9 @@ def dominant_emotion_series(df):
     scores = df[available].apply(pd.to_numeric, errors="coerce").fillna(0)
     return scores.idxmax(axis=1).where(scores.max(axis=1) > 0, "")
 
-
 def dominant_emotion(row):
     emotion = dominant_emotion_key(row)
     return emotion.title() if emotion else "Unknown"
-
 
 def render_cards(rows):
     if rows.empty:
@@ -287,7 +276,7 @@ def render_cards(rows):
                     <h2>{title}</h2>
                     <p class="modal-author-sub">By {authors}</p>
                     <div class="modal-meta-badges">
-                      <span class="badge">★ Rating {rating}</span>
+                      <span class="badge">⭐ Rating {rating}</span>
                       {f'<span class="badge">{pages} Pages</span>' if pages and pages != "Unknown" else ''}
                       {f'<span class="badge emotion-badge">{emotion}</span>' if emotion != "Unknown" else ''}
                     </div>
@@ -303,7 +292,6 @@ def render_cards(rows):
             """
         )
     return '<div class="results-grid">' + "\n".join(cards) + "</div>"
-
 
 def rank_books(query, collection, genre, mood, minimum_rating):
   if BOOKS_DF.empty:
@@ -347,7 +335,12 @@ def rank_books(query, collection, genre, mood, minimum_rating):
       for term in text_terms:
         matches = haystack.str.contains(re.escape(term), regex=True).astype(float)
         score = score.add(matches, fill_value=0.0)
-      df = df.loc[score > 0].copy()
+      
+      # FIX IMPLEMENTED HERE:
+      df["search_score"] = score
+      df = df.loc[df["search_score"] > 0].copy()
+      df = df.sort_values(by="search_score", ascending=False)
+      df = df.drop(columns=["search_score"])
 
   if collection != "All" and "simple_categories_binary" in df.columns:
     df = df.loc[df["simple_categories_binary"].fillna("").astype(str).str.lower() == collection.lower()]
@@ -365,7 +358,6 @@ def rank_books(query, collection, genre, mood, minimum_rating):
 
   return df
 
-
 def search_books(query, collection, genre, mood, max_display):
     ranked = rank_books(query, collection, genre, mood, minimum_rating=0)
     total_found = len(ranked)
@@ -380,17 +372,14 @@ def search_books(query, collection, genre, mood, max_display):
     
     return html_output, button_visibility, counter_html
 
-
 def load_more_books(query, collection, genre, mood, current_max):
     new_max = current_max + 6
     html_output, button_visibility, counter_text = search_books(query, collection, genre, mood, new_max)
     return html_output, new_max, button_visibility, counter_text
 
-
 def featured_books():
     ranked = rank_books("", "All", "All", "All", 0)
     return render_cards(ranked.head(6))
-
 
 CUSTOM_CSS = """
 :root {
@@ -523,7 +512,7 @@ body {
   align-items: center;      
   justify-content: space-between; 
   width: 100%;              
-  margin: 42px 0 18px;       
+  margin: 42px 0 18px;
 }
 
 .header-inline-wrapper .section-title {
@@ -643,7 +632,7 @@ button.primary:hover {
   padding: 0 !important;
   background: transparent !important;
   max-width: 1100px;
-  width: 92%;        
+  width: 92%;
   border-radius: 14px;
   box-shadow: var(--shadow);
   overflow: visible;
@@ -659,8 +648,10 @@ button.primary:hover {
 }
 
 @keyframes fadeInPop {
-  from { opacity: 0; transform: translate(-50%, -46%) scale(0.96); }
-  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  from { opacity: 0;
+  transform: translate(-50%, -46%) scale(0.96); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1);
+  }
 }
 
 .premium-book-dialog::backdrop {
@@ -907,7 +898,7 @@ html[data-theme-mode="light"] .app,
 html[data-theme-mode="light"] .wrap,
 html[data-theme-mode="light"] .contain,
 html[data-theme-mode="light"] div[class*="container"] {
-  background: #f6efe5 !important; 
+  background: #f6efe5 !important;
   background-color: #f6efe5 !important; 
   color: #1a1105 !important;      
 }
@@ -927,13 +918,14 @@ html[data-theme-mode="light"] .hero {
   box-shadow: 0 22px 64px rgba(120, 90, 58, .10) !important;
 }
 
-html[data-theme-mode="light"] .eyebrow { color: #a36f24 !important; }
+html[data-theme-mode="light"] .eyebrow { color: #a36f24 !important;
+}
 html[data-theme-mode="light"] .hero h1,
 html[data-theme-mode="light"] .book-card h3,
 html[data-theme-mode="light"] .book-kicker,
 html[data-theme-mode="light"] #search-panel label,
 html[data-theme-mode="light"] #search-panel .wrap label {
-  color: #1a1105 !important; 
+  color: #1a1105 !important;
 }
 
 html[data-theme-mode="light"] .section-title { color: #1a1105 !important; }
@@ -978,13 +970,15 @@ html[data-theme-mode="light"] .empty {
   color: #4a392c !important;
 }
 
-html[data-theme-mode="light"] .see-more-link { color: #8e5821 !important; }
+html[data-theme-mode="light"] .see-more-link { color: #8e5821 !important;
+}
 html[data-theme-mode="light"] .modal-card-wrapper {
   background: #fffdf9;
   border-color: rgba(82, 62, 46, 0.16);
   color: #1a1105;
 }
-html[data-theme-mode="light"] .modal-main-content h2 { color: #1a1105 !important; }
+html[data-theme-mode="light"] .modal-main-content h2 { color: #1a1105 !important;
+}
 html[data-theme-mode="light"] .modal-author-sub { color: #5c4731 !important; }
 html[data-theme-mode="light"] .modal-meta-badges .badge {
   background: rgba(165, 106, 42, 0.1);
@@ -994,7 +988,8 @@ html[data-theme-mode="light"] .modal-meta-badges .emotion-badge {
   background: rgba(95, 133, 117, 0.16);
   color: #456c61;
 }
-html[data-theme-mode="light"] .modal-divider { background: rgba(82, 62, 46, 0.1); }
+html[data-theme-mode="light"] .modal-divider { background: rgba(82, 62, 46, 0.1);
+}
 html[data-theme-mode="light"] .modal-section-heading { color: #8e5821; }
 html[data-theme-mode="light"] .modal-description-scrollbox { color: #3d3123; }
 html[data-theme-mode="light"] .book-meta span {
@@ -1066,7 +1061,7 @@ if HAS_GRADIO and HAS_PANDAS:
     results = gr.HTML(value=featured_books())
 
     with gr.Row():
-        load_more_btn = gr.Button("▼ Load More Books", variant="secondary", visible=True)
+        load_more_btn = gr.Button("🔄 Load More Books", variant="secondary", visible=True)
 
     search_inputs = [query, collection, genre, mood]
 
@@ -1129,7 +1124,6 @@ if HAS_GRADIO and HAS_PANDAS:
           }
           if (shouldSync) syncTheme();
         });
-
         observer.observe(document.documentElement, { childList: true, subtree: true });
         if (document.readyState === 'loading') {
           window.addEventListener('DOMContentLoaded', syncTheme, { once: true });
